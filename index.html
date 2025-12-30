@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Language Translator - Real-time ASL Recognition</title>
+    <link rel="stylesheet" href="Style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                        <path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                    <h1>Sign Language Translator</h1>
+                </div>
+                <p class="tagline">Real-time ASL Recognition with AI</p>
+            </div>
+        </header>
+
+        <!-- Mode Switcher -->
+        <div class="mode-switcher">
+            <button class="mode-btn active" id="signToTextBtn" onclick="switchMode('sign-to-text')">
+                <span class="mode-icon">👋</span>
+                <span>Sign → Text</span>
+            </button>
+            <button class="mode-btn" id="textToSignBtn" onclick="switchMode('text-to-sign')">
+                <span class="mode-icon">📝</span>
+                <span>Text → Sign</span>
+            </button>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="main-grid">
+            <!-- Left Panel: Camera/Input -->
+            <div class="panel" id="leftPanel">
+                <!-- Sign to Text Mode -->
+                <div id="signToTextMode" class="mode-content">
+                    <div class="panel-header">
+                        <h2>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                <circle cx="12" cy="13" r="4"/>
+                            </svg>
+                            Camera Feed
+                        </h2>
+                    </div>
+
+                    <div class="video-container">
+                        <video id="videoElement" autoplay playsinline></video>
+                        <canvas id="canvasElement"></canvas>
+                        <div id="noCamera" class="no-camera">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                <circle cx="12" cy="13" r="4"/>
+                            </svg>
+                            <p>Camera not active</p>
+                        </div>
+                    </div>
+
+                    <div class="controls">
+                        <button id="startCameraBtn" class="btn btn-success" onclick="startCamera()">
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor">
+                                <polygon points="5 3 19 12 5 21 5 3"/>
+                            </svg>
+                            Start Camera
+                        </button>
+                        <button id="stopCameraBtn" class="btn btn-danger" onclick="stopCamera()" style="display:none;">
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="6" y="4" width="4" height="16"/>
+                                <rect x="14" y="4" width="4" height="16"/>
+                            </svg>
+                            Stop Camera
+                        </button>
+                    </div>
+
+                    <!-- Current Detection -->
+                    <div id="currentDetection" class="detection-box" style="display:none;">
+                        <div class="detection-header">
+                            <span class="detection-label">Detected:</span>
+                            <span id="confidenceScore" class="confidence">95%</span>
+                        </div>
+                        <div id="detectedGesture" class="detected-gesture">HELLO</div>
+                        <button class="btn btn-primary" onclick="addToTranslation()">Add to Translation</button>
+                    </div>
+
+                    <!-- Detection History -->
+                    <div id="historyContainer" class="history-container" style="display:none;">
+                        <h3>Recent Detections:</h3>
+                        <div id="historyList" class="history-list"></div>
+                    </div>
+                </div>
+
+                <!-- Text to Sign Mode -->
+                <div id="textToSignMode" class="mode-content" style="display:none;">
+                    <div class="panel-header">
+                        <h2>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                            </svg>
+                            Text Input
+                        </h2>
+                    </div>
+
+                    <textarea id="textInput" class="text-input" placeholder="Enter text to convert to sign language..."></textarea>
+                    
+                    <button class="btn btn-primary" onclick="convertTextToSign()">Convert to Sign Language</button>
+
+                    <div id="signAnimation" class="sign-animation" style="display:none;">
+                        <h3>Sign Sequence:</h3>
+                        <div id="signSequence" class="sign-sequence"></div>
+                        <p class="sign-instruction">Perform these signs in sequence</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Translation Output -->
+            <div class="panel" id="rightPanel">
+                <div class="panel-header">
+                    <h2>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                        </svg>
+                        Translation
+                    </h2>
+                    <button class="icon-btn" onclick="clearTranslation()" title="Clear">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+                            <path d="M21 3v5h-5"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div id="translationOutput" class="translation-output">
+                    <p class="placeholder-text">Start signing to see translation here...</p>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-secondary" onclick="speakText()" id="speakBtn" disabled>
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                        </svg>
+                        Speak
+                    </button>
+                    <button class="btn btn-secondary" onclick="downloadTranscript()" id="downloadBtn" disabled>
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        Download
+                    </button>
+                </div>
+
+                <!-- ASL Reference -->
+                <div class="asl-reference">
+                    <h3>Common Signs Reference:</h3>
+                    <div class="sign-grid" id="signGrid"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Footer -->
+        <footer class="info-footer">
+            <h3>ℹ️ How It Works:</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-number">1</span>
+                    <div class="info-content">
+                        <strong>Capture</strong>
+                        <p>System captures hand gestures using camera with MediaPipe detection</p>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <span class="info-number">2</span>
+                    <div class="info-content">
+                        <strong>Recognize</strong>
+                        <p>LSTM/Transformer models classify gestures with confidence scores</p>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <span class="info-number">3</span>
+                    <div class="info-content">
+                        <strong>Translate</strong>
+                        <p>Converts to text and synthesizes speech for real-time communication</p>
+                    </div>
+                </div>
+            </div>
+            <p class="footer-note">
+                <strong>Note:</strong> Connect to backend API for full ML functionality. 
+                Demo mode uses simulated recognition.
+            </p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
